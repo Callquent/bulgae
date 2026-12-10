@@ -109,6 +109,7 @@ model Budget {
   destinationAccountId             Int?
   year                             Int
   month                            Int
+  day                              Int?      // jour du mois (optionnel) ; sert de date à l'approbation
   plannedAmountCents               Int       @default(0)
   actualAmountCents                Int       @default(0)
   approvedAt                       DateTime?

@@ -20,7 +20,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ key: s
   }
 
   const categoryType = budget.category.transactionType;
-  const txDate = new Date(Date.UTC(budget.year, budget.month - 1, 1));
+  const txDate = new Date(Date.UTC(budget.year, budget.month - 1, budget.day ?? 1));
   const period = periodLabel(budget.year, budget.month);
   const label = budget.label ?? `${budget.category.name} — ${period}`;
 

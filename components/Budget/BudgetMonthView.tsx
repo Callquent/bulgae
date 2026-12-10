@@ -677,6 +677,9 @@ export default function BudgetMonthView({
                         {b.label && (
                           <span className="text-muted small"> — {b.label}</span>
                         )}
+                        {b.day && (
+                          <span className="text-muted small ms-1">· le {b.day}</span>
+                        )}
                         <span
                           className={`badge ms-1 rounded-pill ${b.category.transactionType === "income" ? "bg-success bg-opacity-10 text-success" : b.category.transactionType === "expense" ? "bg-danger bg-opacity-10 text-danger" : "bg-primary bg-opacity-10 text-primary"}`}
                           style={{ fontSize: ".7rem" }}

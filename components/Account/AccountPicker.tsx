@@ -53,8 +53,8 @@ export default function AccountPicker({
                     <div className="fw-semibold small mb-1">{acc.name}</div>
                     <div className="d-flex justify-content-between align-items-center">
                       <span className="fw-bold text-primary" style={{ fontSize: "0.8rem" }}>
-                        {acc.balance != null
-                          ? `${formatNumber(parseFloat(String(acc.balance)))} ${acc.currency ?? "€"}`
+                        {(acc.monthBalance ?? acc.balance) != null
+                          ? `${formatNumber(parseFloat(String(acc.monthBalance ?? acc.balance)))} ${acc.currency ?? "€"}`
                           : acc.currency ?? "€"}
                       </span>
                     </div>

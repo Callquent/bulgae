@@ -5,6 +5,7 @@ interface BudgetBase {
   actualAmount: number;
   isApproved: boolean;
   label?: string;
+  day?: number | null;
   // Sens (crédit/débit), utile uniquement pour une catégorie Virement —
   // Recette/Dépense se déduisent automatiquement de category.transactionType.
   type?: "credit" | "debit" | null;

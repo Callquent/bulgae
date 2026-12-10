@@ -55,6 +55,7 @@ export async function syncBudgetLines(year: number, month: number, subs?: Active
         accountId: sub.accountId,
         year,
         month,
+        day: sub.dayOfMonth && sub.dayOfMonth <= new Date(Date.UTC(year, month, 0)).getUTCDate() ? sub.dayOfMonth : null,
         plannedAmountCents: sub.amountCents,
         actualAmountCents: sub.amountCents,
         sourceSubscriptionId: sub.id,

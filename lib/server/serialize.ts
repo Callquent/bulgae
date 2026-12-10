@@ -87,6 +87,7 @@ export const serializeBudget = (b: BudgetRow) => ({
   destinationAccount: b.destinationAccount ? serializeAccount(b.destinationAccount) : null,
   year: b.year,
   month: b.month,
+  day: b.day,
   plannedAmount: fromCents(b.plannedAmountCents),
   actualAmount: fromCents(b.actualAmountCents),
   approvedAt: fmtDate(b.approvedAt),
