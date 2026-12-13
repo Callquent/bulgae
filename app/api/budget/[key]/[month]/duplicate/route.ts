@@ -27,6 +27,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ key: s
         destinationAccountId: source.destinationAccountId,
         year: nextYear,
         month: nextMonth,
+        day: source.day ? Math.min(source.day, new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate()) : null,
         plannedAmountCents: source.plannedAmountCents,
       },
     });

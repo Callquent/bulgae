@@ -14,7 +14,7 @@ export async function findByPeriod(year: number, month: number) {
     where: { year, month },
     include: budgetInclude,
   });
-  return rows.sort((a, b) => byName(a.category, b.category) || (a.day ?? 99) - (b.day ?? 99) || a.id - b.id);
+  return rows.sort((a, b) => (a.day ?? 99) - (b.day ?? 99) || byName(a.category, b.category) || a.id - b.id);
 }
 
 /**

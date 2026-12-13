@@ -19,6 +19,22 @@ function fmt(num: number | string, decimals = 2) {
   }).format(parseFloat(String(num)) || 0);
 }
 
+// Apparence d'une ligne selon le type de sa catégorie.
+const TYPE_STYLE: Record<string, { icon: string; color: string; label: string }> = {
+  income: { icon: "bi-arrow-down-left", color: "success", label: "Recette" },
+  expense: { icon: "bi-arrow-up-right", color: "danger", label: "Dépense" },
+  transfer: { icon: "bi-arrow-left-right", color: "primary", label: "Virement" },
+};
+
+const iconBtnStyle: React.CSSProperties = {
+  width: "30px",
+  height: "30px",
+  padding: 0,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
 // ─── Composant vue mois ───────────────────────────────────────────────────────
 // Utilisé par app/budget/[year]/[month]/page.tsx (liste budget prévisionnelle)
 
@@ -134,6 +150,7 @@ export default function BudgetMonthView({
           destinationAccountId: null,
           year: urlYear,
           month: urlMonth,
+          day: (sub as any).dayOfMonth ? Math.min((sub as any).dayOfMonth, new Date(urlYear, urlMonth, 0).getDate()) : null,
           plannedAmount: sub.amount,
           actualAmount: sub.amount,
         }),
@@ -158,6 +175,10 @@ export default function BudgetMonthView({
   const [dupError, setDupError] = useState<string | null>(null);
   const [dupSelected, setDupSelected] = useState<number[]>([]);
   const [dupSaving, setDupSaving] = useState(false);
+
+  // ── Filtres du tableau ──────────────────────────────────────────────────
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense" | "transfer">("all");
 
   const loadDuplicateSource = useCallback(async (y: number, m: number) => {
     setDupLoading(true);
@@ -235,6 +256,7 @@ export default function BudgetMonthView({
               destinationAccountId: src.destinationAccount?.id ?? null,
               year: urlYear,
               month: urlMonth,
+              day: src.day ? Math.min(src.day, new Date(urlYear, urlMonth, 0).getDate()) : null,
               plannedAmount: src.plannedAmount,
               actualAmount: src.plannedAmount,
             }),
@@ -341,6 +363,353 @@ export default function BudgetMonthView({
           parseFloat(String(b.plannedAmount)) - parseFloat(String(g.contributionAmount)),
         ) < 0.01,
     );
+
+  // ── Lignes du tableau : budgets + abonnements non budgétés, triés par date ──
+  type Row =
+    | { kind: "budget"; key: string; day: number | null; b: Budget }
+    | { kind: "sub"; key: string; day: number | null; sub: (typeof subscriptions)[number] };
+
+  const daysInThisMonth = new Date(year, month, 0).getDate();
+  const validDay = (d: number | null | undefined) =>
+    d && d >= 1 && d <= daysInThisMonth ? d : null;
+  const rowCategoryName = (r: Row) =>
+    r.kind === "budget" ? r.b.category.name : r.sub.category.name;
+  const rowType = (r: Row): string =>
+    r.kind === "budget"
+      ? r.b.category.transactionType
+      : ((r.sub.category as any).transactionType ?? "expense");
+  const rowApproved = (r: Row) => r.kind === "budget" && r.b.isApproved;
+
+  const allRows: Row[] = [
+    ...budgets.map((b) => ({
+      kind: "budget" as const,
+      key: `b-${b.id}`,
+      day: validDay(b.day),
+      b,
+    })),
+    ...subscriptionsNonBudgetees.map((sub) => ({
+      kind: "sub" as const,
+      key: `sub-${sub.id}`,
+      day: validDay((sub as any).dayOfMonth),
+      sub,
+    })),
+  ].sort(
+    (x, y) =>
+      (x.day ?? 99) - (y.day ?? 99) ||
+      rowCategoryName(x).localeCompare(rowCategoryName(y), "fr"),
+  );
+
+  const pendingCount = allRows.filter((r) => !rowApproved(r)).length;
+  const approvedCount = allRows.length - pendingCount;
+  const visibleRows = allRows.filter(
+    (r) =>
+      (statusFilter === "all" ||
+        (statusFilter === "approved" ? rowApproved(r) : !rowApproved(r))) &&
+      (typeFilter === "all" || rowType(r) === typeFilter),
+  );
+
+  const now = new Date();
+  const todayY = now.getFullYear();
+  const todayM = now.getMonth() + 1;
+  const todayD = now.getDate();
+
+  // Pastille de date : jour de la semaine + numéro ; rouge si la date est
+  // passée et la ligne pas encore approuvée, bleue si c'est aujourd'hui.
+  const renderDate = (day: number | null, approved: boolean) => {
+    if (day === null) {
+      return (
+        <span className="text-muted" title="Jour non défini">
+          —
+        </span>
+      );
+    }
+    const weekday = new Date(year, month - 1, day).toLocaleDateString("fr-FR", {
+      weekday: "short",
+    });
+    const isToday = year === todayY && month === todayM && day === todayD;
+    const isOverdue =
+      !approved &&
+      !isToday &&
+      (year < todayY ||
+        (year === todayY && (month < todayM || (month === todayM && day < todayD))));
+    return (
+      <div
+        className={`text-center rounded-3 border px-2 py-1 d-inline-block ${
+          isToday
+            ? "border-primary bg-primary text-white"
+            : isOverdue
+              ? "border-danger text-danger bg-danger bg-opacity-10"
+              : "bg-light text-body"
+        }`}
+        style={{ minWidth: "52px", lineHeight: 1.1 }}
+        title={
+          isToday
+            ? "Aujourd'hui"
+            : isOverdue
+              ? "Date dépassée, ligne non approuvée"
+              : undefined
+        }
+      >
+        <div className="text-uppercase" style={{ fontSize: ".62rem", opacity: 0.8 }}>
+          {weekday}
+        </div>
+        <div className="fw-bold">{day}</div>
+      </div>
+    );
+  };
+
+  const renderBudgetRow = (b: Budget, day: number | null) => {
+    const planned = parseFloat(String(b.plannedAmount)) || 0;
+    const actual = parseFloat(String(b.actualAmount)) || 0;
+    const variance = planned - actual;
+    const pct = planned > 0 ? Math.round((actual / planned) * 100) : 0;
+    const type = b.category.transactionType;
+    const ts = TYPE_STYLE[type] ?? TYPE_STYLE.expense;
+    const abonnement = isAbonnement(b);
+    const epargne = isEpargne(b);
+    const accent = b.isApproved
+      ? "var(--bs-success)"
+      : abonnement
+        ? "var(--bs-warning)"
+        : epargne
+          ? "var(--bs-info)"
+          : "transparent";
+
+    const accountLabel = b.account ? (
+      type === "transfer" && b.destinationAccount ? (
+        <span className="d-inline-flex align-items-center gap-1">
+          {b.account.name}
+          <i className="bi bi-arrow-right"></i>
+          {b.destinationAccount.name}
+        </span>
+      ) : (
+        b.account.name
+      )
+    ) : (
+      <span className="text-warning">
+        <i className="bi bi-exclamation-triangle me-1"></i>
+        Non défini
+      </span>
+    );
+
+    return (
+      <tr
+        key={`b-${b.id}`}
+        style={
+          {
+            verticalAlign: "middle",
+            ...(b.isApproved ? { "--bs-table-bg": "var(--bs-success-bg-subtle)" } : {}),
+          } as React.CSSProperties
+        }
+      >
+        <td style={{ borderLeft: `4px solid ${accent}`, width: "84px" }}>
+          {renderDate(day, b.isApproved)}
+        </td>
+        <td>
+          <div className="d-flex align-items-center gap-2">
+            <span
+              className={`d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 bg-${ts.color} bg-opacity-10 text-${ts.color}`}
+              style={{ width: "32px", height: "32px" }}
+              title={ts.label}
+            >
+              <i className={`bi ${ts.icon}`}></i>
+            </span>
+            <div className="min-w-0">
+              <div className="fw-semibold">
+                {b.category.name}
+                {abonnement && (
+                  <i
+                    className="bi bi-arrow-repeat text-warning ms-2"
+                    title="Abonnement"
+                  ></i>
+                )}
+                {epargne && (
+                  <i
+                    className="bi bi-piggy-bank text-info ms-2"
+                    title="Objectif d'épargne"
+                  ></i>
+                )}
+              </div>
+              {b.label && <div className="small text-muted">{b.label}</div>}
+              <div className="small text-muted d-lg-none">{accountLabel}</div>
+              {type === "transfer" && b.account && !b.destinationAccount && (
+                <div className="text-warning" style={{ fontSize: ".72rem" }}>
+                  <i className="bi bi-exclamation-triangle me-1"></i>
+                  Compte destinataire manquant
+                </div>
+              )}
+            </div>
+          </div>
+        </td>
+        <td className="small text-muted d-none d-lg-table-cell">{accountLabel}</td>
+        <td className="text-end" style={{ minWidth: "150px" }}>
+          <div
+            className={`fw-semibold ${type === "income" ? "text-success" : type === "expense" ? "text-danger" : "text-primary"}`}
+          >
+            {type === "income" ? "+" : type === "expense" ? "−" : ""}
+            {fmt(actual)} €
+          </div>
+          <div className="small text-muted">Prévu {fmt(planned)} €</div>
+          {planned > 0 && (
+            <div
+              className="progress rounded-pill mt-1 ms-auto"
+              style={{ height: "4px", width: "110px" }}
+              title={`${pct} % du prévu`}
+            >
+              <div
+                className={`progress-bar ${pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success"}`}
+                style={{ width: `${Math.min(pct, 100)}%` }}
+              ></div>
+            </div>
+          )}
+          {Math.abs(variance) >= 0.005 && (
+            <div
+              className={`mt-1 ${variance > 0 ? "text-success" : "text-danger"}`}
+              style={{ fontSize: ".72rem" }}
+            >
+              Écart {variance > 0 ? "+" : ""}
+              {fmt(variance)} €
+            </div>
+          )}
+        </td>
+        <td className="text-end" style={{ whiteSpace: "nowrap" }}>
+          <div className="d-inline-flex align-items-center gap-1">
+            {b.isApproved ? (
+              <span
+                className="badge rounded-pill bg-success me-1"
+                style={{ fontSize: ".72rem" }}
+                title={b.approvedAt ? `Approuvé le ${b.approvedAt}` : undefined}
+              >
+                <i className="bi bi-check-circle-fill me-1"></i>Approuvé
+              </span>
+            ) : (
+              <span
+                className="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 me-1"
+                style={{ fontSize: ".72rem" }}
+              >
+                En attente
+              </span>
+            )}
+            {!b.isApproved ? (
+              <button
+                className="btn btn-success btn-action rounded-circle"
+                title="Approuver → créer transaction"
+                onClick={() => handleApprove(b)}
+                style={iconBtnStyle}
+              >
+                <i className="bi bi-check-lg"></i>
+              </button>
+            ) : (
+              <button
+                className="btn btn-outline-warning btn-action rounded-circle"
+                title="Annuler l'approbation"
+                onClick={() => handleUnapprove(b)}
+                style={iconBtnStyle}
+              >
+                <i className="bi bi-x-lg"></i>
+              </button>
+            )}
+            <Link
+              href={`/budget/edit/${b.id}`}
+              className="btn btn-outline-primary btn-action rounded-circle"
+              title="Modifier"
+              style={iconBtnStyle}
+            >
+              <i className="bi bi-pencil"></i>
+            </Link>
+            {!b.isApproved && !abonnement && (
+              <button
+                className="btn btn-outline-danger btn-action rounded-circle"
+                title="Supprimer"
+                onClick={() => handleDelete(b)}
+                style={iconBtnStyle}
+              >
+                <i className="bi bi-trash"></i>
+              </button>
+            )}
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
+  const renderSubRow = (sub: (typeof subscriptions)[number], day: number | null) => {
+    const ts = TYPE_STYLE[rowType({ kind: "sub", key: "", day, sub })] ?? TYPE_STYLE.expense;
+    return (
+      <tr key={`sub-${sub.id}`} style={{ verticalAlign: "middle" }}>
+        <td style={{ borderLeft: "4px solid var(--bs-warning)", width: "84px" }}>
+          {renderDate(day, false)}
+        </td>
+        <td>
+          <div className="d-flex align-items-center gap-2">
+            <span
+              className={`d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 bg-${ts.color} bg-opacity-10 text-${ts.color}`}
+              style={{ width: "32px", height: "32px" }}
+              title={ts.label}
+            >
+              <i className={`bi ${ts.icon}`}></i>
+            </span>
+            <div>
+              <div className="fw-semibold">
+                {sub.category.name}
+                <i className="bi bi-arrow-repeat text-warning ms-2" title="Abonnement"></i>
+              </div>
+              <div className="small text-muted">{sub.name}</div>
+              <div className="small text-muted d-lg-none">{sub.account.name}</div>
+            </div>
+          </div>
+        </td>
+        <td className="small text-muted d-none d-lg-table-cell">{sub.account.name}</td>
+        <td className="text-end" style={{ minWidth: "150px" }}>
+          <div className="fw-semibold text-danger">−{fmt(sub.amount)} €</div>
+          <div className="small text-muted">Prévu {fmt(sub.amount)} €</div>
+        </td>
+        <td className="text-end" style={{ whiteSpace: "nowrap" }}>
+          <div className="d-inline-flex align-items-center gap-1">
+            <span
+              className="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 me-1"
+              style={{ fontSize: ".72rem" }}
+            >
+              <i className="bi bi-arrow-repeat me-1"></i>
+              {frequencyLabels[sub.frequency] ?? sub.frequency}
+            </span>
+            <button
+              className="btn btn-success btn-action rounded-circle"
+              title="Approuver → créer la ligne de budget et la transaction"
+              onClick={() => handleApproveSubscription(sub)}
+              style={iconBtnStyle}
+            >
+              <i className="bi bi-check-lg"></i>
+            </button>
+            <Link
+              href={`/budget/new?year=${year}&month=${month}${day ? `&day=${day}` : ""}&categoryId=${(sub.category as any).id}&accountId=${(sub.account as any).id}&amount=${sub.amount}&label=${encodeURIComponent(sub.name)}`}
+              className="btn btn-outline-primary btn-action rounded-circle"
+              title={`Créer/ajuster le budget « ${sub.category.name} » pour ce mois`}
+              style={iconBtnStyle}
+            >
+              <i className="bi bi-pencil"></i>
+            </Link>
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
+  // Totaux du pied de tableau (toujours sur l'ensemble des lignes, pas sur le filtre)
+  const subsTotal = subscriptionsNonBudgetees.reduce(
+    (t, sub) => t + parseFloat(String(sub.amount)),
+    0,
+  );
+  const sumBy = (type: string, field: "plannedAmount" | "actualAmount") =>
+    budgets
+      .filter((b) => b.category.transactionType === type)
+      .reduce((t, b) => t + parseFloat(String(b[field])), 0);
+  const netPlanned = sumBy("income", "plannedAmount") - sumBy("expense", "plannedAmount") - subsTotal;
+  const netActual = sumBy("income", "actualAmount") - sumBy("expense", "actualAmount") - subsTotal;
+  const totalVariance = budgets.reduce(
+    (t, b) => t + (parseFloat(String(b.plannedAmount)) - parseFloat(String(b.actualAmount))),
+    0,
+  );
 
   return (
     <>
@@ -628,389 +997,110 @@ export default function BudgetMonthView({
       </div>
 
       {/* Tableau budget (inclut les abonnements actifs, toujours visibles) */}
-      {(budgets.length > 0 || subscriptionsNonBudgetees.length > 0) && (
+      {allRows.length > 0 && (
         <div className="card border-0 shadow-sm rounded-3">
           <div
-            className="card-header bg-white border-bottom d-flex align-items-center py-3 rounded-top-3"
+            className="card-header bg-white border-bottom py-3 rounded-top-3"
             style={{ borderLeft: "4px solid var(--bs-primary)" }}
           >
-            <i className="bi bi-clipboard-check me-2 text-primary"></i>
-            <span className="fw-semibold">Budget prévisionnel</span>
+            <div className="d-flex align-items-center flex-wrap gap-2">
+              <div className="d-flex align-items-center me-auto">
+                <i className="bi bi-clipboard-check me-2 text-primary"></i>
+                <span className="fw-semibold">Budget prévisionnel</span>
+                <span className="text-muted small ms-2">
+                  {allRows.length} ligne{allRows.length > 1 ? "s" : ""} · par date
+                </span>
+              </div>
+              <div className="btn-group btn-group-sm" role="group" aria-label="Filtrer par statut">
+                {(
+                  [
+                    ["all", "Toutes", allRows.length],
+                    ["pending", "À approuver", pendingCount],
+                    ["approved", "Approuvées", approvedCount],
+                  ] as const
+                ).map(([value, label, count]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`btn ${statusFilter === value ? "btn-primary" : "btn-outline-secondary"}`}
+                    onClick={() => setStatusFilter(value)}
+                  >
+                    {label} <span className="opacity-75">{count}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="btn-group btn-group-sm" role="group" aria-label="Filtrer par type">
+                {(
+                  [
+                    ["all", "Tous types"],
+                    ["income", "Recettes"],
+                    ["expense", "Dépenses"],
+                    ["transfer", "Virements"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`btn ${typeFilter === value ? "btn-primary" : "btn-outline-secondary"}`}
+                    onClick={() => setTypeFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
           <div className="table-responsive">
-            <table className="table table-hover mb-0">
-              <thead>
-                <tr>
-                  <th>Catégorie</th>
-                  <th>Compte</th>
-                  <th className="text-end">Prévu</th>
-                  <th className="text-end">Écart</th>
-                  <th className="text-end">Réalisé</th>
-                  <th style={{ width: "110px" }}>Avancement</th>
-                  <th>Statut</th>
-                  <th></th>
+            <table className="table table-hover align-middle mb-0">
+              <thead className="table-light">
+                <tr
+                  className="text-uppercase text-muted"
+                  style={{ fontSize: ".7rem", letterSpacing: ".06em" }}
+                >
+                  <th style={{ paddingLeft: "1rem" }}>Date</th>
+                  <th>Ligne</th>
+                  <th className="d-none d-lg-table-cell">Compte</th>
+                  <th className="text-end">Réalisé / prévu</th>
+                  <th className="text-end">Statut</th>
                 </tr>
               </thead>
               <tbody>
-                {budgets.map((b) => {
-                  const variance = b.plannedAmount - b.actualAmount;
-                  const pct =
-                    b.plannedAmount > 0
-                      ? Math.round((b.actualAmount / b.plannedAmount) * 100)
-                      : 0;
-                  return (
-                    <tr
-                      key={b.id}
-                      className={
-                        b.isApproved
-                          ? "table-success"
-                          : isAbonnement(b)
-                            ? "table-warning"
-                            : isEpargne(b)
-                              ? "table-info"
-                              : ""
-                      }
-                      style={{ verticalAlign: "middle" }}
-                    >
-                      <td>
-                        <span className="fw-medium">{b.category.name}</span>
-                        {b.label && (
-                          <span className="text-muted small"> — {b.label}</span>
-                        )}
-                        {b.day && (
-                          <span className="text-muted small ms-1">· le {b.day}</span>
-                        )}
-                        <span
-                          className={`badge ms-1 rounded-pill ${b.category.transactionType === "income" ? "bg-success bg-opacity-10 text-success" : b.category.transactionType === "expense" ? "bg-danger bg-opacity-10 text-danger" : "bg-primary bg-opacity-10 text-primary"}`}
-                          style={{ fontSize: ".7rem" }}
-                        >
-                          {b.category.transactionType === "income"
-                            ? "recette"
-                            : b.category.transactionType === "expense"
-                              ? "dépense"
-                              : "virement"}
-                        </span>
-                        {isAbonnement(b) && (
-                          <span
-                            className="badge ms-1 rounded-pill bg-warning bg-opacity-10 text-warning"
-                            style={{ fontSize: ".7rem" }}
-                          >
-                            <i className="bi bi-arrow-repeat me-1"></i>
-                            abonnement
-                          </span>
-                        )}
-                        {isEpargne(b) && (
-                          <span
-                            className="badge ms-1 rounded-pill bg-info bg-opacity-10 text-info"
-                            style={{ fontSize: ".7rem" }}
-                          >
-                            <i className="bi bi-piggy-bank me-1"></i>
-                            épargne
-                          </span>
-                        )}
-                      </td>
-                      <td className="small text-muted">
-                        {b.account ? (
-                          b.category.transactionType === "transfer" &&
-                          b.destinationAccount ? (
-                            <span className="d-inline-flex align-items-center gap-1">
-                              {b.account.name}
-                              <i className="bi bi-arrow-right"></i>
-                              {b.destinationAccount.name}
-                            </span>
-                          ) : (
-                            b.account.name
-                          )
-                        ) : (
-                          <span className="text-warning">
-                            <i className="bi bi-exclamation-triangle me-1"></i>
-                            Non défini
-                          </span>
-                        )}
-                        {b.category.transactionType === "transfer" &&
-                          b.account &&
-                          !b.destinationAccount && (
-                            <div className="text-warning" style={{ fontSize: ".72rem" }}>
-                              <i className="bi bi-exclamation-triangle me-1"></i>
-                              Compte destinataire manquant
-                            </div>
-                          )}
-                      </td>
-                      <td className="text-end text-muted">
-                        {fmt(b.plannedAmount)} €
-                      </td>
-                      <td
-                        className={`text-end fw-medium ${variance > 0 ? "text-success" : variance < 0 ? "text-danger" : "text-muted"}`}
-                      >
-                        {variance > 0 ? "+" : ""}
-                        {fmt(variance)} €
-                      </td>
-                      <td className="text-end fw-semibold">
-                        {fmt(b.actualAmount)} €
-                      </td>
-                      <td style={{ minWidth: "120px" }}>
-                        {b.plannedAmount > 0 && (
-                          <div>
-                            <div
-                              className="progress rounded-pill"
-                              style={{ height: "6px" }}
-                            >
-                              <div
-                                className={`progress-bar rounded-pill ${pct > 100 ? "bg-danger" : pct > 80 ? "bg-warning" : "bg-success"}`}
-                                style={{ width: `${Math.min(pct, 100)}%` }}
-                              ></div>
-                            </div>
-                            <small
-                              className={`mt-1 d-block ${pct > 100 ? "text-danger" : "text-muted"}`}
-                              style={{ fontSize: ".7rem" }}
-                            >
-                              {pct} %
-                            </small>
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        {b.isApproved ? (
-                          <>
-                            <span
-                              className="badge rounded-pill bg-success text-white"
-                              style={{
-                                fontSize: ".72rem",
-                                fontWeight: "600",
-                                padding: "4px 8px",
-                              }}
-                            >
-                              <i className="bi bi-check-circle-fill me-1"></i>
-                              Approuvé
-                            </span>
-                            {b.approvedAt && (
-                              <div
-                                className="text-muted"
-                                style={{ fontSize: ".68rem", marginTop: "2px" }}
-                              >
-                                {b.approvedAt}
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <span
-                            className="badge rounded-pill bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25"
-                            style={{ fontSize: ".72rem" }}
-                          >
-                            En attente
-                          </span>
-                        )}
-                      </td>
-                      <td className="text-end" style={{ whiteSpace: "nowrap" }}>
-                        {!b.isApproved ? (
-                          <button
-                            className="btn btn-success btn-action me-1 rounded-circle"
-                            title="Approuver → créer transaction"
-                            onClick={() => handleApprove(b)}
-                            style={{
-                              width: "30px",
-                              height: "30px",
-                              padding: 0,
-                            }}
-                          >
-                            <i className="bi bi-check-lg"></i>
-                          </button>
-                        ) : (
-                          <button
-                            className="btn btn-outline-warning btn-action me-1 rounded-circle"
-                            title="Annuler l'approbation"
-                            onClick={() => handleUnapprove(b)}
-                            style={{
-                              width: "30px",
-                              height: "30px",
-                              padding: 0,
-                            }}
-                          >
-                            <i className="bi bi-x-lg"></i>
-                          </button>
-                        )}
-                        <Link
-                          href={`/budget/edit/${b.id}`}
-                          className="btn btn-outline-primary btn-action me-1 rounded-circle"
-                          style={{
-                            width: "30px",
-                            height: "30px",
-                            padding: 0,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <i className="bi bi-pencil"></i>
-                        </Link>
-                        {!b.isApproved && !isAbonnement(b) && (
-                          <button
-                            className="btn btn-outline-danger btn-action rounded-circle"
-                            onClick={() => handleDelete(b)}
-                            style={{
-                              width: "30px",
-                              height: "30px",
-                              padding: 0,
-                            }}
-                          >
-                            <i className="bi bi-trash"></i>
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {subscriptionsNonBudgetees.map((sub) => (
-                  <tr
-                    key={`sub-${sub.id}`}
-                    className="table-warning"
-                    style={{ verticalAlign: "middle" }}
-                  >
-                    <td>
-                      <span className="fw-medium">{sub.category.name}</span>
-                      <span className="text-muted small"> — {sub.name}</span>
-                      <span
-                        className="badge ms-1 rounded-pill bg-warning bg-opacity-10 text-warning"
-                        style={{ fontSize: ".7rem" }}
-                      >
-                        abonnement
-                      </span>
-                    </td>
-                    <td className="small text-muted">{sub.account.name}</td>
-                    <td className="text-end text-muted">{fmt(sub.amount)} €</td>
-                    <td className="text-end fw-medium text-muted">
-                      {fmt(0)} €
-                    </td>
-                    <td className="text-end fw-semibold">
-                      {fmt(sub.amount)} €
-                    </td>
-                    <td style={{ minWidth: "120px" }}>
-                      <div>
-                        <div
-                          className="progress rounded-pill"
-                          style={{ height: "6px" }}
-                        >
-                          <div
-                            className="progress-bar rounded-pill bg-success"
-                            style={{ width: "100%" }}
-                          ></div>
-                        </div>
-                        <small
-                          className="mt-1 d-block text-muted"
-                          style={{ fontSize: ".7rem" }}
-                        >
-                          100 %
-                        </small>
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        className="badge rounded-pill bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25"
-                        style={{ fontSize: ".72rem" }}
-                      >
-                        <i className="bi bi-arrow-repeat me-1"></i>
-                        {frequencyLabels[sub.frequency] ?? sub.frequency}
-                      </span>
-                    </td>
-                    <td className="text-end" style={{ whiteSpace: "nowrap" }}>
-                      <button
-                        className="btn btn-success btn-action me-1 rounded-circle"
-                        title="Approuver → créer la ligne de budget et la transaction"
-                        onClick={() => handleApproveSubscription(sub)}
-                        style={{
-                          width: "30px",
-                          height: "30px",
-                          padding: 0,
-                        }}
-                      >
-                        <i className="bi bi-check-lg"></i>
-                      </button>
-                      <Link
-                        href={`/budget/new?year=${year}&month=${month}&categoryId=${sub.category.id}&accountId=${sub.account.id}&amount=${sub.amount}&label=${encodeURIComponent(sub.name)}`}
-                        className="btn btn-outline-primary btn-action me-1 rounded-circle"
-                        title={`Créer/ajuster le budget « ${sub.category.name} » pour ce mois`}
-                        style={{
-                          width: "30px",
-                          height: "30px",
-                          padding: 0,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <i className="bi bi-pencil"></i>
-                      </Link>
+                {visibleRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-muted py-4">
+                      <i className="bi bi-funnel me-2"></i>
+                      Aucune ligne ne correspond aux filtres.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visibleRows.map((r) =>
+                    r.kind === "budget"
+                      ? renderBudgetRow(r.b, r.day)
+                      : renderSubRow(r.sub, r.day),
+                  )
+                )}
               </tbody>
-              <tfoot className="table-light fw-semibold">
+              <tfoot className="table-light">
                 <tr>
-                  <td colSpan={2}>Solde net (recettes − dépenses)</td>
-                  {(() => {
-                    const subsTotal = subscriptionsNonBudgetees.reduce(
-                      (s, sub) => s + parseFloat(String(sub.amount)),
-                      0,
-                    );
-                    const netPlanned =
-                      budgets
-                        .filter((b) => b.category.transactionType === "income")
-                        .reduce(
-                          (s, b) => s + parseFloat(String(b.plannedAmount)),
-                          0,
-                        ) -
-                      budgets
-                        .filter((b) => b.category.transactionType === "expense")
-                        .reduce(
-                          (s, b) => s + parseFloat(String(b.plannedAmount)),
-                          0,
-                        ) -
-                      subsTotal;
-                    const variance = budgets.reduce(
-                      (s, b) =>
-                        s +
-                        (parseFloat(String(b.plannedAmount)) -
-                          parseFloat(String(b.actualAmount))),
-                      0,
-                    );
-                    const netActual =
-                      budgets
-                        .filter((b) => b.category.transactionType === "income")
-                        .reduce(
-                          (s, b) => s + parseFloat(String(b.actualAmount)),
-                          0,
-                        ) -
-                      budgets
-                        .filter((b) => b.category.transactionType === "expense")
-                        .reduce(
-                          (s, b) => s + parseFloat(String(b.actualAmount)),
-                          0,
-                        ) -
-                      subsTotal;
-                    return (
-                      <React.Fragment key="tfoot-totals">
-                        <td
-                          className={`text-end fw-semibold ${netPlanned >= 0 ? "text-success" : "text-danger"}`}
-                        >
-                          {netPlanned > 0 ? "+" : ""}
-                          {fmt(netPlanned)} €
-                        </td>
-                        <td
-                          className={`text-end fw-semibold ${variance >= 0 ? "text-success" : "text-danger"}`}
-                        >
-                          {variance > 0 ? "+" : ""}
-                          {fmt(variance)} €
-                        </td>
-                        <td
-                          className={`text-end fw-semibold ${netActual >= 0 ? "text-success" : "text-danger"}`}
-                        >
-                          {netActual > 0 ? "+" : ""}
-                          {fmt(netActual)} €
-                        </td>
-                      </React.Fragment>
-                    );
-                  })()}
-                  <td colSpan={2}></td>
+                  <td colSpan={2} className="fw-semibold d-lg-none">
+                    Solde net
+                  </td>
+                  <td colSpan={3} className="fw-semibold d-none d-lg-table-cell">
+                    Solde net (recettes − dépenses)
+                  </td>
+                  <td className="text-end">
+                    <div
+                      className={`fw-bold ${netActual >= 0 ? "text-success" : "text-danger"}`}
+                    >
+                      {netActual > 0 ? "+" : ""}
+                      {fmt(netActual)} €
+                    </div>
+                    <div className="small text-muted fw-normal">
+                      Prévu {netPlanned > 0 ? "+" : ""}
+                      {fmt(netPlanned)} € · écart {totalVariance > 0 ? "+" : ""}
+                      {fmt(totalVariance)} €
+                    </div>
+                  </td>
                 </tr>
               </tfoot>
             </table>

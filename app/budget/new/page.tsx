@@ -6,13 +6,14 @@ export default async function BudgetNewPage({
   searchParams: Promise<{
     year?: string;
     month?: string;
+    day?: string;
     categoryId?: string;
     accountId?: string;
     amount?: string;
     label?: string;
   }>;
 }) {
-  const { year, month, categoryId, accountId, amount, label } =
+  const { year, month, day, categoryId, accountId, amount, label } =
     await searchParams;
 
   // Pré-remplissage quand on arrive depuis une ligne d'abonnement (bouton
@@ -28,6 +29,7 @@ export default async function BudgetNewPage({
       initialData={
         hasPrefill
           ? {
+              day: day ? parseInt(day) : undefined,
               categoryId: categoryId ? parseInt(categoryId) : undefined,
               accountId: accountId ? parseInt(accountId) : undefined,
               plannedAmount: amount ?? undefined,
