@@ -9,8 +9,12 @@ interface SubscriptionBase {
 
 export interface SubscriptionInterface extends SubscriptionBase {
   id: number;
-  account: { name: string };
-  category: { name: string };
+  account: { id: number; name: string };
+  category: { id: number; name: string; transactionType?: string };
+  dayOfMonth?: number | null;
+  // Jour de prélèvement sur le mois affiché (vue mensuelle du budget uniquement)
+  dueDay?: number;
+  notes?: string | null;
 }
 
 export interface SubscriptionFormProps {

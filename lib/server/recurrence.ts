@@ -44,3 +44,18 @@ export function isDueForPeriod(
 ): boolean {
   return overlapsMonth(item, year, month) && isDueInMonth(item.startDate, item.frequency, year, month);
 }
+
+/**
+ * Jour du mois où un abonnement est prélevé sur (year, month) : le « jour du
+ * mois » saisi, sinon le jour de la date de début. Ramené au dernier jour du
+ * mois quand celui-ci est plus court (ex. 31 → 30 avril).
+ */
+export function subscriptionDueDay(
+  sub: { dayOfMonth: number | null; startDate: Date },
+  year: number,
+  month: number,
+): number {
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const wanted = sub.dayOfMonth ?? sub.startDate.getUTCDate();
+  return Math.min(Math.max(wanted, 1), last);
+}

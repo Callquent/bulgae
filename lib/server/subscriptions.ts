@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 import { subInclude } from "./serialize";
 import { byName } from "./dates";
-import { isDueForPeriod } from "./recurrence";
+import { isDueForPeriod, subscriptionDueDay } from "./recurrence";
 
 export type ActiveSub = Awaited<ReturnType<typeof loadActiveSubscriptions>>[number];
 
@@ -55,7 +55,7 @@ export async function syncBudgetLines(year: number, month: number, subs?: Active
         accountId: sub.accountId,
         year,
         month,
-        day: sub.dayOfMonth && sub.dayOfMonth <= new Date(Date.UTC(year, month, 0)).getUTCDate() ? sub.dayOfMonth : null,
+        day: subscriptionDueDay(sub, year, month),
         plannedAmountCents: sub.amountCents,
         actualAmountCents: sub.amountCents,
         sourceSubscriptionId: sub.id,

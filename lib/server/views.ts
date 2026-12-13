@@ -5,6 +5,7 @@ import {
 } from "./serialize";
 import { byName, FREQUENCIES, MONTHS, now, periodLabel } from "./dates";
 import { centsToNumber } from "./money";
+import { subscriptionDueDay } from "./recurrence";
 import {
   buildAccountBalances, buildPlannedTotals, buildStartingBalances,
   buildSubscriptionMovements, buildTransactionMovements, findAnnualSummary,
@@ -153,7 +154,7 @@ export async function getBudgetMonthView(year: number, month: number) {
     periodLabel: `${MONTHS[month] ?? ""} ${year}`,
     accounts: accounts.map(serializeAccount),
     txByAccount,
-    subscriptions: subscriptions.map(serializeSubscription),
+    subscriptions: subscriptions.map((s) => ({ ...serializeSubscription(s), dueDay: subscriptionDueDay(s, year, month) })),
     savingsGoals: savingsGoals.map(serializeGoal),
     budgets: budgets.map(serializeBudget),
     monthNames: MONTHS,

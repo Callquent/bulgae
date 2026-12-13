@@ -5,12 +5,13 @@ import { periodLabel } from "@/lib/server/dates";
 import { centsToNumber } from "@/lib/server/money";
 import { getProjectedBalanceForMonth } from "@/lib/server/budget";
 import { formatFr } from "@/lib/server/budget-data";
+import { subscriptionDueDay } from "@/lib/server/recurrence";
 
 export async function POST(_req: Request, { params }: { params: Promise<{ key: string }> }) {
   const id = parseId((await params).key);
   const budget = id === null ? null : await prisma.budget.findUnique({
     where: { id },
-    include: { category: true, account: true },
+    include: { category: true, account: true, sourceSubscription: true },
   });
   if (!budget) return notFound();
 
@@ -20,7 +21,12 @@ export async function POST(_req: Request, { params }: { params: Promise<{ key: s
   }
 
   const categoryType = budget.category.transactionType;
-  const txDate = new Date(Date.UTC(budget.year, budget.month - 1, budget.day ?? 1));
+  const dueDay =
+    budget.day ??
+    (budget.sourceSubscription
+      ? subscriptionDueDay(budget.sourceSubscription, budget.year, budget.month)
+      : 1);
+  const txDate = new Date(Date.UTC(budget.year, budget.month - 1, dueDay));
   const period = periodLabel(budget.year, budget.month);
   const label = budget.label ?? `${budget.category.name} — ${period}`;
 

@@ -150,7 +150,7 @@ export default function BudgetMonthView({
           destinationAccountId: null,
           year: urlYear,
           month: urlMonth,
-          day: (sub as any).dayOfMonth ? Math.min((sub as any).dayOfMonth, new Date(urlYear, urlMonth, 0).getDate()) : null,
+          day: (sub as any).dueDay ?? null,
           plannedAmount: sub.amount,
           actualAmount: sub.amount,
         }),
@@ -380,17 +380,29 @@ export default function BudgetMonthView({
       : ((r.sub.category as any).transactionType ?? "expense");
   const rowApproved = (r: Row) => r.kind === "budget" && r.b.isApproved;
 
+  // Une ligne d'abonnement créée avant l'ajout du jour n'a pas de date : on
+  // reprend celle de l'abonnement correspondant (même catégorie, compte, montant).
+  const subscriptionDayFor = (b: Budget): number | null => {
+    const sub = subscriptions.find(
+      (x) =>
+        x.category.name === b.category.name &&
+        x.account.id === b.account?.id &&
+        Math.abs(parseFloat(String(b.plannedAmount)) - parseFloat(String(x.amount))) < 0.01,
+    );
+    return sub ? validDay((sub as any).dueDay) : null;
+  };
+
   const allRows: Row[] = [
     ...budgets.map((b) => ({
       kind: "budget" as const,
       key: `b-${b.id}`,
-      day: validDay(b.day),
+      day: validDay(b.day) ?? subscriptionDayFor(b),
       b,
     })),
     ...subscriptionsNonBudgetees.map((sub) => ({
       kind: "sub" as const,
       key: `sub-${sub.id}`,
-      day: validDay((sub as any).dayOfMonth),
+      day: validDay((sub as any).dueDay ?? (sub as any).dayOfMonth),
       sub,
     })),
   ].sort(
