@@ -179,16 +179,21 @@ export default function BudgetYearView() {
             <tbody>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
                 const budgetRow = summary[m] ?? null;
-                let totalBalance = 0;
-                accounts.forEach((a) => {
-                  totalBalance +=
-                    accountBalances[a.id]?.[m]?.balance ?? a.balance;
-                });
                 const isCurrent =
                   yearState === currentYear && m === currentMonth;
                 const isFutureMonth =
                   yearState > currentYear ||
                   (yearState === currentYear && m > currentMonth);
+                // Mois futur : total des soldes PROJETÉS (le solde réel d'un
+                // mois qui n'a pas encore eu lieu n'a pas de sens).
+                let totalBalance = 0;
+                accounts.forEach((a) => {
+                  const b = accountBalances[a.id]?.[m];
+                  totalBalance +=
+                    (isFutureMonth ? b?.balance_projected : b?.balance) ??
+                    b?.balance ??
+                    a.balance;
+                });
 
                 return (
                   <tr
@@ -225,9 +230,12 @@ export default function BudgetYearView() {
                         <td key={a.id} className="text-end" style={tdStyle}>
                           {/* Solde projeté */}
                           {((ab?.month_planned_net ?? 0) !== 0 ||
-                            ab?.month_all_approved) && (
+                            ab?.month_all_approved ||
+                            isFutureMonth) && (
                             <div style={{ marginBottom: "6px" }}>
-                              {(() => {
+                              {((ab?.month_planned_net ?? 0) !== 0 ||
+                                ab?.month_all_approved) &&
+                                (() => {
                                 const allApproved = ab?.month_all_approved;
                                 const value = allApproved
                                   ? (ab?.credit ?? 0) - (ab?.debit ?? 0)
@@ -266,7 +274,7 @@ export default function BudgetYearView() {
                                   </div>
                                 );
                               })()}
-                              {!ab?.month_all_approved && (
+                              {(!ab?.month_all_approved || isFutureMonth) && (
                                 <div
                                   style={{
                                     fontSize: ".68rem",
@@ -274,21 +282,23 @@ export default function BudgetYearView() {
                                     marginBottom: "2px",
                                   }}
                                 >
-                                  Estimation prévue du solde en fin de mois
+                                  {(ab?.month_planned_net ?? 0) !== 0
+                                    ? "Estimation prévue du solde en fin de mois"
+                                    : "Solde reporté en fin de mois"}
                                 </div>
                               )}
-                              {!ab?.month_all_approved && (
+                              {(!ab?.month_all_approved || isFutureMonth) && (
                                 <div
                                   style={{
                                     fontSize: "1rem",
                                     fontWeight: 600,
                                     color:
-                                      (ab!.balance_projected ?? 0) < 0
+                                      (ab?.balance_projected ?? bal) < 0
                                         ? "#c53030"
                                         : "#1a7f4b",
                                   }}
                                 >
-                                  {fmt(ab!.balance_projected)} €
+                                  {fmt(ab?.balance_projected ?? bal)} €
                                 </div>
                               )}
                             </div>

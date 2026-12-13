@@ -193,13 +193,20 @@ export interface Starting {
 }
 
 /**
- * Soldes cumulés de base (réel + planifié) hérités de l'année précédente —
- * uniquement pour une année future.
+ * Soldes cumulés de base hérités des années précédentes — uniquement pour une
+ * année future.
+ *  - net     : toutes les transactions réelles des années antérieures
+ *  - planned : projection reportée, calculée comme celle de l'année en cours
+ *              (lignes NON approuvées, à partir du mois courant, montant réalisé
+ *              s'il existe sinon prévu) sur toutes les années comprises entre
+ *              l'année courante et l'année précédant celle demandée. Les lignes
+ *              approuvées sont déjà dans `net` : les recompter les doublerait.
  */
 export async function buildStartingBalances(year: number, currentYear: number): Promise<Starting> {
   const net: Record<string, number> = {};
   const planned: Record<string, number> = {};
   if (year <= currentYear) return { net, planned };
+  const { month: currentMonth } = now();
 
   const prevTxs = await prisma.transaction.findMany({
     where: { year: { lte: year - 1 } },
@@ -210,9 +217,14 @@ export async function buildStartingBalances(year: number, currentYear: number): 
     net[k] = (net[k] ?? 0) + (t.type === "credit" ? 1 : -1) * centsToNumber(t.amountCents);
   }
 
-  const prevBudgets = await prisma.budget.findMany({ where: { year: year - 1 }, include: { category: true } });
+  const prevBudgets = await prisma.budget.findMany({
+    where: { year: { gte: currentYear, lt: year }, approvedAt: null },
+    include: { category: true },
+  });
   for (const mb of prevBudgets) {
-    const amt = centsToNumber(mb.plannedAmountCents);
+    if (mb.year === currentYear && mb.month < currentMonth) continue;
+    const actual = centsToNumber(mb.actualAmountCents);
+    const amt = actual > 0 ? actual : centsToNumber(mb.plannedAmountCents);
     const src = mb.accountId !== null ? String(mb.accountId) : "all";
     if (mb.category.transactionType === "transfer" && mb.destinationAccountId !== null) {
       const dst = String(mb.destinationAccountId);

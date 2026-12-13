@@ -85,6 +85,12 @@ export async function getBudgetYearView(requestedYear: number) {
   // annuelle sert surtout à préparer le budget à venir).
   const year = requestedYear !== 0 ? requestedYear : currentMonth === 12 ? currentYear + 1 : currentYear;
 
+  // Pour une année future, le solde reporté dépend des lignes (abonnements,
+  // épargne) des années intermédiaires : on les génère d'abord, dans l'ordre.
+  for (let y = currentYear; y < year; y++) {
+    await syncBudgetLinesForYear(y);
+    await syncSavingsGoalLinesForYear(y);
+  }
   await syncBudgetLinesForYear(year);
   await syncSavingsGoalLinesForYear(year);
 
