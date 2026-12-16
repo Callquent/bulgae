@@ -321,7 +321,7 @@ export default function SubscriptionList() {
                       </div>
                     </td>
                     <td>
-                      <span className={`badge badge-${sub.frequency}`}>
+                      <span className="badge rounded-pill bg-light text-dark border fw-normal">
                         {freqLabels[sub.frequency] ?? sub.frequency}
                       </span>
                     </td>

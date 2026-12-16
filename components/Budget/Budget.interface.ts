@@ -55,6 +55,8 @@ export interface AccountBalance {
   debit: number;
   subs: number;
   planned_net: number;
+  month_planned_net?: number;
+  month_all_approved?: boolean;
 }
 
 export interface MonthData {
