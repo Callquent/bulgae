@@ -121,12 +121,12 @@ export default function BudgetForm({
   const year = parsedDate?.year;
   const month = parsedDate?.month;
 
-  const shiftMonth = (delta: number) => {
+  // Flèches ‹ › : jour précédent / suivant (le passage de mois et d'année
+  // se fait tout seul : 31 janvier + 1 jour = 1er février).
+  const shiftDay = (delta: number) => {
     const base = parsedDate ?? parseIso(todayIso())!;
-    const d = new Date(base.year, base.month - 1 + delta, 1);
-    const y = d.getFullYear();
-    const m = d.getMonth() + 1;
-    setDate(toIso(y, m, Math.min(base.day, daysIn(y, m))));
+    const d = new Date(base.year, base.month - 1, base.day + delta);
+    setDate(toIso(d.getFullYear(), d.getMonth() + 1, d.getDate()));
   };
 
   const setDayOfCurrentMonth = (which: "start" | "end") => {
@@ -483,10 +483,10 @@ export default function BudgetForm({
               <button
                 type="button"
                 className="btn btn-outline-secondary"
-                onClick={() => shiftMonth(-1)}
+                onClick={() => shiftDay(-1)}
                 disabled={isApproved}
-                title="Mois précédent"
-                aria-label="Mois précédent"
+                title="Jour précédent"
+                aria-label="Jour précédent"
               >
                 <i className="bi bi-chevron-left"></i>
               </button>
@@ -502,10 +502,10 @@ export default function BudgetForm({
               <button
                 type="button"
                 className="btn btn-outline-secondary"
-                onClick={() => shiftMonth(1)}
+                onClick={() => shiftDay(1)}
                 disabled={isApproved}
-                title="Mois suivant"
-                aria-label="Mois suivant"
+                title="Jour suivant"
+                aria-label="Jour suivant"
               >
                 <i className="bi bi-chevron-right"></i>
               </button>

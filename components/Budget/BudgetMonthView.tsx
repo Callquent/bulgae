@@ -179,6 +179,7 @@ export default function BudgetMonthView({
   // ── Filtres du tableau ──────────────────────────────────────────────────
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved">("all");
   const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense" | "transfer">("all");
+  const [search, setSearch] = useState("");
 
   const loadDuplicateSource = useCallback(async (y: number, m: number) => {
     setDupLoading(true);
@@ -411,13 +412,120 @@ export default function BudgetMonthView({
       rowCategoryName(x).localeCompare(rowCategoryName(y), "fr"),
   );
 
+  // ── Recherche : catégorie, libellé, compte, type, statut et montant ─────────
+  // Chaque mot doit correspondre (ET). Montants : « 120 » (120,xx), « 120,50 »
+  // (exact), « >100 », « <=50 », « 50-200 » (intervalle), sur le prévu ou le réalisé.
+  const norm = (str: string) =>
+    str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const toNum = (str: string) => parseFloat(str.replace(",", "."));
+  const typeWords: Record<string, string> = {
+    income: "recette revenu",
+    expense: "depense",
+    transfer: "virement",
+  };
+
+  // Montants testés : le prévu, et le réalisé seulement s'il existe (un réalisé
+  // à 0 sur une ligne pas encore approuvée ne doit pas répondre à « <20 »).
+  const rowAmounts = (r: Row): number[] => {
+    if (r.kind !== "budget") return [parseFloat(String(r.sub.amount)) || 0];
+    const planned = parseFloat(String(r.b.plannedAmount)) || 0;
+    const actual = parseFloat(String(r.b.actualAmount)) || 0;
+    return actual > 0 ? [planned, actual] : [planned];
+  };
+
+  const rowText = (r: Row): string => {
+    const parts: string[] = [rowCategoryName(r), typeWords[rowType(r)] ?? ""];
+    if (r.kind === "budget") {
+      parts.push(
+        r.b.label ?? "",
+        r.b.account?.name ?? "",
+        r.b.destinationAccount?.name ?? "",
+        r.b.isApproved ? "approuve" : "en attente",
+      );
+      if (isAbonnement(r.b)) parts.push("abonnement");
+      if (isEpargne(r.b)) parts.push("epargne objectif");
+    } else {
+      parts.push(
+        r.sub.name,
+        r.sub.account.name,
+        "abonnement",
+        "en attente",
+        frequencyLabels[r.sub.frequency] ?? "",
+      );
+    }
+    return norm(parts.join(" "));
+  };
+
+  const searchQuery = norm(search)
+    .replace(/€/g, " ")
+    .replace(/(>=|<=|>|<)\s+/g, "$1")
+    .replace(/(\d)\s*-\s*(\d)/g, "$1-$2")
+    .trim();
+  const searchTokens = searchQuery ? searchQuery.split(/\s+/) : [];
+  const NUM = "(\\d+(?:[.,]\\d+)?)";
+
+  const tokenMatches = (tok: string, text: string, amounts: number[]) => {
+    // Opérateur encore incomplet (« > » en cours de frappe) : on ne filtre pas.
+    if (/^(>=|<=|>|<|-)$/.test(tok)) return true;
+
+    const cmp = tok.match(new RegExp(`^(>=|<=|>|<)${NUM}$`));
+    if (cmp) {
+      const op = cmp[1];
+      const n = toNum(cmp[2]);
+      return amounts.some((a) =>
+        op === ">" ? a > n : op === ">=" ? a >= n : op === "<" ? a < n : a <= n,
+      );
+    }
+    const range = tok.match(new RegExp(`^${NUM}-${NUM}$`));
+    if (range) {
+      const lo = Math.min(toNum(range[1]), toNum(range[2])) - 0.005;
+      const hi = Math.max(toNum(range[1]), toNum(range[2])) + 0.005;
+      return amounts.some((a) => a >= lo && a <= hi);
+    }
+    if (new RegExp(`^${NUM}$`).test(tok)) {
+      const n = toNum(tok);
+      const decimal = /[.,]/.test(tok);
+      if (
+        amounts.some((a) =>
+          decimal ? Math.abs(a - n) < 0.005 : Math.trunc(a) === n,
+        )
+      ) {
+        return true;
+      }
+    }
+    return text.includes(tok);
+  };
+
+  const rowMatchesSearch = (r: Row) => {
+    if (searchTokens.length === 0) return true;
+    const text = rowText(r);
+    const amounts = rowAmounts(r);
+    return searchTokens.every((tok) => tokenMatches(tok, text, amounts));
+  };
+
   const pendingCount = allRows.filter((r) => !rowApproved(r)).length;
   const approvedCount = allRows.length - pendingCount;
   const visibleRows = allRows.filter(
     (r) =>
       (statusFilter === "all" ||
         (statusFilter === "approved" ? rowApproved(r) : !rowApproved(r))) &&
-      (typeFilter === "all" || rowType(r) === typeFilter),
+      (typeFilter === "all" || rowType(r) === typeFilter) &&
+      rowMatchesSearch(r),
+  );
+  const filtersActive =
+    statusFilter !== "all" || typeFilter !== "all" || searchTokens.length > 0;
+  // Totaux de la sélection affichée (recettes − dépenses, virements exclus).
+  const selection = visibleRows.reduce(
+    (acc, r) => {
+      const sign = rowType(r) === "income" ? 1 : rowType(r) === "expense" ? -1 : 0;
+      const planned = r.kind === "budget" ? parseFloat(String(r.b.plannedAmount)) || 0 : parseFloat(String(r.sub.amount)) || 0;
+      const actual = r.kind === "budget" ? parseFloat(String(r.b.actualAmount)) || 0 : planned;
+      return {
+        planned: acc.planned + sign * planned,
+        actual: acc.actual + sign * actual,
+      };
+    },
+    { planned: 0, actual: 0 },
   );
 
   const now = new Date();
@@ -1020,7 +1128,10 @@ export default function BudgetMonthView({
                 <i className="bi bi-clipboard-check me-2 text-primary"></i>
                 <span className="fw-semibold">Budget prévisionnel</span>
                 <span className="text-muted small ms-2">
-                  {allRows.length} ligne{allRows.length > 1 ? "s" : ""} · par date
+                  {filtersActive
+                    ? `${visibleRows.length} / ${allRows.length}`
+                    : allRows.length}{" "}
+                  ligne{allRows.length > 1 ? "s" : ""} · par date
                 </span>
               </div>
               <div className="btn-group btn-group-sm" role="group" aria-label="Filtrer par statut">
@@ -1061,6 +1172,33 @@ export default function BudgetMonthView({
                 ))}
               </div>
             </div>
+            <div className="input-group input-group-sm mt-3">
+              <span className="input-group-text bg-white">
+                <i className="bi bi-search"></i>
+              </span>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Rechercher : catégorie, libellé, compte, montant (120 · >100 · 50-200)…"
+                aria-label="Rechercher dans les lignes du mois"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSearch("");
+                }}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setSearch("")}
+                  aria-label="Effacer la recherche"
+                  title="Effacer la recherche"
+                >
+                  <i className="bi bi-x-lg"></i>
+                </button>
+              )}
+            </div>
           </div>
           <div className="table-responsive">
             <table className="table table-hover align-middle mb-0">
@@ -1081,7 +1219,20 @@ export default function BudgetMonthView({
                   <tr>
                     <td colSpan={5} className="text-center text-muted py-4">
                       <i className="bi bi-funnel me-2"></i>
-                      Aucune ligne ne correspond aux filtres.
+                      Aucune ligne ne correspond à la recherche ou aux filtres.
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-secondary rounded-pill"
+                          onClick={() => {
+                            setSearch("");
+                            setStatusFilter("all");
+                            setTypeFilter("all");
+                          }}
+                        >
+                          Réinitialiser
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -1114,6 +1265,29 @@ export default function BudgetMonthView({
                     </div>
                   </td>
                 </tr>
+                {filtersActive && visibleRows.length > 0 && (
+                  <tr>
+                    <td colSpan={2} className="small text-muted d-lg-none">
+                      Sélection · {visibleRows.length}
+                    </td>
+                    <td colSpan={3} className="small text-muted d-none d-lg-table-cell">
+                      Sélection · {visibleRows.length} ligne
+                      {visibleRows.length > 1 ? "s" : ""} (recettes − dépenses)
+                    </td>
+                    <td className="text-end">
+                      <div
+                        className={`fw-semibold ${selection.actual >= 0 ? "text-success" : "text-danger"}`}
+                      >
+                        {selection.actual > 0 ? "+" : ""}
+                        {fmt(selection.actual)} €
+                      </div>
+                      <div className="small text-muted fw-normal">
+                        Prévu {selection.planned > 0 ? "+" : ""}
+                        {fmt(selection.planned)} €
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tfoot>
             </table>
           </div>
