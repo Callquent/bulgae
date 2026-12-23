@@ -1,12 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import "../styles/sidebar.css";
-
-interface SidebarProps {
-  onSearch?: (query: string) => void;
-}
 
 interface NavItem {
   name: string;
@@ -53,23 +49,28 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 // Barre mobile : 4 entrées principales + « Plus », qui ouvre un panneau avec
 // toutes les autres pages (avant, Statistiques, Épargne et Catégories n'étaient
 // pas accessibles sur mobile).
-const MOBILE_HREFS = ["/", "/budget", "/transactions", "/subscriptions"];
+const MOBILE_HREFS = ["/", "/budget", "/transactions"];
 const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 const MOBILE_ITEMS = ALL_ITEMS.filter((i) => MOBILE_HREFS.includes(i.href));
 const MORE_ITEMS = ALL_ITEMS.filter((i) => !MOBILE_HREFS.includes(i.href));
 const HIDDEN_KEY = "sidebar-hidden";
 
-export default function Sidebar({ onSearch }: SidebarProps) {
+export default function Sidebar() {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   // Sidebar masquée (desktop) : choix mémorisé dans le navigateur.
   const [hidden, setHidden] = useState(false);
   // Date lue côté client uniquement (évite un décalage serveur/client).
-  const [today, setToday] = useState<{ y: number; m: number } | null>(null);
+  const [today, setToday] = useState<{ y: number; m: number; d: number; days: number } | null>(null);
 
   useEffect(() => {
     const d = new Date();
-    setToday({ y: d.getFullYear(), m: d.getMonth() + 1 });
+    setToday({
+      y: d.getFullYear(),
+      m: d.getMonth() + 1,
+      d: d.getDate(),
+      days: new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(),
+    });
     try {
       setHidden(window.localStorage.getItem(HIDDEN_KEY) === "1");
     } catch {
@@ -160,25 +161,23 @@ export default function Sidebar({ onSearch }: SidebarProps) {
         </div>
 
         <div className="sb-top">
-          <button type="button" className="sb-ai" onClick={() => onSearch?.("")}>
-            <i className="bi bi-stars"></i>
-            <span>Assistant IA</span>
-          </button>
-
-          <div className="sb-shortcuts">
-            <Link
-              href={monthHref}
-              className={`sb-shortcut ${today && pathname === monthHref ? "active" : ""}`}
-              title={monthLabel ? `Budget de ${monthLabel}` : "Mois en cours"}
-            >
-              <i className="bi bi-calendar-check"></i>
-              <span>Ce mois-ci</span>
-            </Link>
-            <Link href="/budget/new" className="sb-shortcut" title="Nouvelle ligne de budget">
-              <i className="bi bi-plus-circle"></i>
-              <span>Nouvelle ligne</span>
-            </Link>
-          </div>
+          <Link href="/budget/new" className="sb-new">
+            <i className="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Nouvelle ligne</span>
+          </Link>
+          <Link
+            href={monthHref}
+            className={`sb-month ${today && pathname === monthHref ? "active" : ""}`}
+            aria-current={today && pathname === monthHref ? "page" : undefined}
+          >
+            <span className="sb-month-name">{monthLabel || "Mois en cours"}</span>
+            <span className="sb-month-day">
+              {today ? `Jour ${today.d} sur ${today.days}` : "\u00a0"}
+            </span>
+            <span className="sb-month-track" aria-hidden="true">
+              <span style={{ width: today ? `${(today.d / today.days) * 100}%` : 0 }}></span>
+            </span>
+          </Link>
         </div>
 
         <nav className="sb-nav" aria-label="Menu">
@@ -218,24 +217,9 @@ export default function Sidebar({ onSearch }: SidebarProps) {
           ></div>
           <div className="tab-sheet d-md-none" role="dialog" aria-label="Plus de pages">
             <div className="tab-sheet-grip"></div>
-            <button
-              type="button"
-              className="tab-sheet-item"
-              onClick={() => {
-                setMoreOpen(false);
-                onSearch?.("");
-              }}
-            >
-              <i className="bi bi-stars"></i>
-              <span>Assistant IA</span>
-            </button>
             <Link href={monthHref} className="tab-sheet-item">
               <i className="bi bi-calendar-check"></i>
               <span>Ce mois-ci{monthLabel ? ` · ${monthLabel}` : ""}</span>
-            </Link>
-            <Link href="/budget/new" className="tab-sheet-item">
-              <i className="bi bi-plus-circle"></i>
-              <span>Nouvelle ligne de budget</span>
             </Link>
             <div className="tab-sheet-sep"></div>
             {NAV_GROUPS.map((group) => {
@@ -269,18 +253,24 @@ export default function Sidebar({ onSearch }: SidebarProps) {
 
       {/* ── Bottom tab bar (mobile) ────────────────────────────── */}
       <nav className="tab-bar d-flex d-md-none" aria-label="Navigation mobile">
-        {MOBILE_ITEMS.map((item) => {
+        {MOBILE_ITEMS.map((item, index) => {
           const active = isActive(item);
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`tab-item ${active ? "active" : ""}`}
-              aria-current={active ? "page" : undefined}
-            >
-              <i className={`bi ${item.icon}`}></i>
-              <span>{item.name}</span>
-            </Link>
+            <Fragment key={item.href}>
+              {index === 2 && (
+                <Link href="/budget/new" className="tab-new" aria-label="Nouvelle ligne de budget">
+                  <i className="bi bi-plus-lg" aria-hidden="true"></i>
+                </Link>
+              )}
+              <Link
+                href={item.href}
+                className={`tab-item ${active ? "active" : ""}`}
+                aria-current={active ? "page" : undefined}
+              >
+                <i className={`bi ${item.icon}`}></i>
+                <span>{item.href === "/" ? "Accueil" : item.name}</span>
+              </Link>
+            </Fragment>
           );
         })}
         <button
