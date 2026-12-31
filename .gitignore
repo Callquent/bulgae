@@ -4,3 +4,9 @@ prisma/*.db
 prisma/*.db-journal
 .env.local
 tsconfig.tsbuildinfo
+*.tsbuildinfo
+next-env.d.ts
+.env
+src/generated/
+data/
+*.db
