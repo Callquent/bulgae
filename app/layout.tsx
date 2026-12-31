@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: 'Budget',
   description:
     'Suivi de budget personnel : budget mensuel et annuel, transactions, abonnements, objectifs d’épargne et statistiques.',
-  icons: { icon: '/logo.svg' },
+  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.svg` },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
