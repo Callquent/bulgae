@@ -81,11 +81,11 @@
   transition: border-color 0.15s;
 }
 
-.ais-panel__input:focus { border-color: rgba(99, 102, 241, 0.5); }
+.ais-panel__input:focus { border-color: rgba(30, 134, 92, 0.5); }
 .ais-panel__input:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .ais-panel__send {
-  background: #6366f1;
+  background: #1e865c;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -118,15 +118,15 @@
 }
 
 .ais-avatar--ai {
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: linear-gradient(135deg, #1a8f53, #1e865c);
   color: #fff;
   font-size: 13px;
 }
 
 .ais-avatar--user {
-  background: rgba(99, 102, 241, 0.12);
-  color: #6366f1;
-  border: 0.5px solid rgba(99, 102, 241, 0.25);
+  background: rgba(30, 134, 92, 0.12);
+  color: #1e865c;
+  border: 0.5px solid rgba(30, 134, 92, 0.25);
   font-size: 11px;
   font-weight: 500;
 }

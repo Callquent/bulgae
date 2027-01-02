@@ -1021,7 +1021,7 @@ export default function BudgetMonthView({
                       style={{
                         width: "42px",
                         height: "42px",
-                        background: "#e7f3ff",
+                        background: "#e3fbee",
                       }}
                     >
                       <i className="bi bi-piggy-bank text-primary fs-5"></i>
@@ -1036,7 +1036,7 @@ export default function BudgetMonthView({
                             <div
                               style={{
                                 fontSize: ".62rem",
-                                color: "#adb5bd",
+                                color: "#617269",
                                 whiteSpace: "nowrap",
                               }}
                             >

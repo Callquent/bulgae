@@ -13,7 +13,7 @@
 
 body {
   background: #f8f9fa !important;
-  color: #212529;
+  color: #222825;
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -27,16 +27,16 @@ body {
 }
 
 .card {
-    border: 1px solid #e9ecef;
-    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    border: 1px solid #dce4e0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0,.06);
 }
 
 .badge-income   { background: #d1fae5; color: #065f46; }
 .badge-expense  { background: #fee2e2; color: #991b1b; }
-.badge-transfer { background: #dbeafe; color: #1e40af; }
-.badge-monthly    { background: #f3f4f6; color: #374151; }
+.badge-transfer { background: #cbf7e0; color: #2b8e5f; }
+.badge-monthly    { background: #f3f4f6; color: #3a4e44; }
 .badge-yearly     { background: #fef9c3; color: #854d0e; }
-.badge-quarterly  { background: #ede9fe; color: #5b21b6; }
+.badge-quarterly  { background: #e6faf3; color: #2b8b70; }
 .badge-occasional { background: #e0f2fe; color: #0c4a6e; }
 
 .table th {
@@ -64,3 +64,12 @@ body {
 .alert {
     border-radius: .5rem;
 }
+
+/* Couleur du logo */
+:root { --bs-primary: #1e865c; --bs-primary-rgb: 30, 134, 92; --bs-link-color: #1e865c; --bs-link-color-rgb: 30, 134, 92; --bs-link-hover-color: #196e4b; --bs-primary-bg-subtle: #e6f4ee; --bs-focus-ring-color: rgba(30, 134, 92, .25); }
+.btn-primary { --bs-btn-bg: #1e865c; --bs-btn-border-color: #1e865c; --bs-btn-hover-bg: #196e4b; --bs-btn-hover-border-color: #196e4b; --bs-btn-active-bg: #196e4b; --bs-btn-active-border-color: #196e4b; --bs-btn-disabled-bg: #1e865c; --bs-btn-disabled-border-color: #1e865c; }
+.btn-outline-primary { --bs-btn-color: #1e865c; --bs-btn-border-color: #1e865c; --bs-btn-hover-bg: #1e865c; --bs-btn-hover-border-color: #1e865c; --bs-btn-active-bg: #1e865c; --bs-btn-active-border-color: #1e865c; }
+.form-control:focus, .form-select:focus { border-color: #1e865c; box-shadow: 0 0 0 .25rem rgba(30, 134, 92, .25); }
+.form-check-input:checked { background-color: #1e865c; border-color: #1e865c; }
+.nav-pills { --bs-nav-pills-link-active-bg: #1e865c; }
+.pagination { --bs-pagination-active-bg: #1e865c; --bs-pagination-active-border-color: #1e865c; }

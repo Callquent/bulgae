@@ -388,8 +388,8 @@ function handleBalanceForecast(
         ${fmt(currentBalance)}
       </div>
       ${plannedNet !== 0 ? `
-      <div style="margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(0,0,0,.10);">
-        <div style="font-size: .68rem; color: #adb5bd; margin-bottom: 1px; text-align: right;">
+      <div style="margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(0, 0, 0,.10);">
+        <div style="font-size: .68rem; color: #617269; margin-bottom: 1px; text-align: right;">
           Estimation prévue du solde en fin de mois
         </div>
         <div style="font-size: .82rem; font-weight: 600; color: ${projectedColor}; text-align: right;">
@@ -420,8 +420,8 @@ function handleBalanceForecast(
         ${fmt(currentTotal)}
       </div>
       ${plannedNet !== 0 ? `
-      <div style="margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(0,0,0,.10);">
-        <div style="font-size: .68rem; color: #adb5bd; margin-bottom: 1px; text-align: right;">
+      <div style="margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(0, 0, 0,.10);">
+        <div style="font-size: .68rem; color: #617269; margin-bottom: 1px; text-align: right;">
           Estimation prévue du solde en fin de mois
         </div>
         <div style="font-size: .82rem; font-weight: 600; color: ${projectedColor}; text-align: right;">
@@ -674,7 +674,7 @@ function handleAddMenu(
   }
 
   return `
-    <div style="font-weight: 600; margin-bottom: 8px; color: var(--color-text-primary, #111827);">Que souhaitez-vous ajouter ?</div>
+    <div style="font-weight: 600; margin-bottom: 8px; color: var(--color-text-primary, #14241c);">Que souhaitez-vous ajouter ?</div>
     <div class="ais-add-menu">
       ${addMenuCard('transaction', 'arrows-exchange', 'Transaction', 'Crédit ou débit')}
       ${addMenuCard('subscription', 'refresh', 'Abonnement', 'Récurrent mensuel/annuel')}

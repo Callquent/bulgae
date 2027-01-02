@@ -25,7 +25,7 @@ const thStyle: React.CSSProperties = {
   color: "#6c757d",
   textTransform: "uppercase",
   letterSpacing: ".06em",
-  borderBottom: "2px solid #e9ecef",
+  borderBottom: "2px solid #dce4e0",
   padding: "12px 16px",
   whiteSpace: "nowrap",
 };
@@ -255,7 +255,7 @@ export default function BudgetYearView() {
                                     <span
                                       style={{
                                         fontSize: ".68rem",
-                                        color: "#adb5bd",
+                                        color: "#617269",
                                       }}
                                     >
                                       {label}
@@ -278,7 +278,7 @@ export default function BudgetYearView() {
                                 <div
                                   style={{
                                     fontSize: ".68rem",
-                                    color: "#adb5bd",
+                                    color: "#617269",
                                     marginBottom: "2px",
                                   }}
                                 >
@@ -319,7 +319,7 @@ export default function BudgetYearView() {
                               <div
                                 style={{
                                   fontSize: ".68rem",
-                                  color: "#adb5bd",
+                                  color: "#617269",
                                   marginBottom: "2px",
                                 }}
                               >
@@ -368,7 +368,7 @@ export default function BudgetYearView() {
                   style={{
                     ...tdStyle,
                     borderBottom: "none",
-                    borderTop: "2px solid #e9ecef",
+                    borderTop: "2px solid #dce4e0",
                     fontWeight: 600,
                   }}
                 >
@@ -381,7 +381,7 @@ export default function BudgetYearView() {
                     style={{
                       ...tdStyle,
                       borderBottom: "none",
-                      borderTop: "2px solid #e9ecef",
+                      borderTop: "2px solid #dce4e0",
                     }}
                   >
                     {fmt(a.balance)} €
@@ -392,7 +392,7 @@ export default function BudgetYearView() {
                   style={{
                     ...tdStyle,
                     borderBottom: "none",
-                    borderTop: "2px solid #e9ecef",
+                    borderTop: "2px solid #dce4e0",
                   }}
                 >
                   {fmt(accounts.reduce((s, a) => s + a.balance, 0))} €
@@ -401,7 +401,7 @@ export default function BudgetYearView() {
                   style={{
                     ...tdStyle,
                     borderBottom: "none",
-                    borderTop: "2px solid #e9ecef",
+                    borderTop: "2px solid #dce4e0",
                   }}
                 ></td>
               </tr>

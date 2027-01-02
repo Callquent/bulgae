@@ -3,7 +3,7 @@
  * Styles for the AIS (AI Search) chat interface and result cards.
  * Import once in your layout or in the component that uses AISearchPanel.
  *
- * Design: matches the dark sidebar (#111827) with light result cards
+ * Design: matches the dark sidebar (#14241c) with light result cards
  * using the same Bootstrap Icons already loaded in the project.
  */
 
@@ -25,7 +25,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-bottom: 0.5px solid var(--color-border-tertiary, #e5e7eb);
+  border-bottom: 0.5px solid var(--color-border-tertiary, #d3dbd7);
   flex-shrink: 0;
   background: var(--color-background-primary, #fff);
   position: sticky;
@@ -39,7 +39,7 @@
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--color-text-primary, #14241c);
 }
 
 /* ── Suggestions Area ──────────────────────────────────────── */
@@ -49,7 +49,7 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px 16px;
-  border-bottom: 0.5px solid var(--color-border-tertiary, #e5e7eb);
+  border-bottom: 0.5px solid var(--color-border-tertiary, #d3dbd7);
   overflow-x: hidden;
 }
 
@@ -75,12 +75,12 @@
 }
 
 .ais-panel__chat::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.3);
+  background: rgba(30, 134, 92, 0.3);
   border-radius: 3px;
 }
 
 .ais-panel__chat::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.5);
+  background: rgba(30, 134, 92, 0.5);
 }
 
 /* ── Input Row ──────────────────────────────────────────────── */
@@ -90,7 +90,7 @@
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 0.5px solid var(--color-border-tertiary, #e5e7eb);
+  border-top: 0.5px solid var(--color-border-tertiary, #d3dbd7);
   background: var(--color-background-primary, #fff);
   flex-shrink: 0;
 }
@@ -99,8 +99,8 @@
   flex: 1;
   min-width: 0; /* Allows input to shrink */
   background: var(--color-background-secondary, #f9fafb);
-  color: var(--color-text-primary, #111827);
-  border: 0.5px solid var(--color-border-secondary, #d1d5db);
+  color: var(--color-text-primary, #14241c);
+  border: 0.5px solid var(--color-border-secondary, #a9b8b0);
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 14px;
@@ -111,13 +111,13 @@
 }
 
 .ais-panel__input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  border-color: #1e865c;
+  box-shadow: 0 0 0 3px rgba(30, 134, 92, 0.1);
   background: #fff;
 }
 
 .ais-panel__input::placeholder {
-  color: var(--color-text-tertiary, #9ca3af);
+  color: var(--color-text-tertiary, #4c5953);
 }
 
 .ais-panel__input:disabled {
@@ -129,7 +129,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #6366f1;
+  background: #1e865c;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -143,12 +143,12 @@
 }
 
 .ais-panel__send:hover:not(:disabled) {
-  background: #5558e3;
+  background: #26825d;
   transform: translateY(-1px);
 }
 
 .ais-panel__send:active:not(:disabled) {
-  background: #4749d1;
+  background: #2f7e5e;
   transform: translateY(0);
 }
 
@@ -177,17 +177,17 @@
 .ais-tag--inactive { background: #F1EFE8; color: #5F5E5A; }
 .ais-tag--income   { background: #EAF3DE; color: #3B6D11; }
 .ais-tag--expense  { background: #FCEBEB; color: #A32D2D; }
-.ais-tag--transfer { background: #E6F1FB; color: #185FA5; }
+.ais-tag--transfer { background: #def5e8; color: #289258; }
 
 /* ── Result cards ──────────────────────────────────────────── */
 
 .ais-card {
   background: var(--ais-card-bg, #fff);
-  border: 1px solid var(--ais-card-border, #e5e7eb);
+  border: 1px solid var(--ais-card-border, #d3dbd7);
   border-radius: 10px;
   padding: 12px 14px;
   margin-top: 6px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  box-shadow: 0 1px 2px rgba(0, 0, 0,0.03);
 }
 
 /* Inside dark bubbles the card should invert */
@@ -200,7 +200,7 @@
 .ais-card__label {
   font-size: 11px;
   font-weight: 600;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, #54605a);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: 6px;
@@ -209,14 +209,14 @@
 .ais-card__value {
   font-size: 20px;
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--color-text-primary, #14241c);
   line-height: 1.3;
   margin-bottom: 4px;
 }
 
 .ais-card__hint {
   font-size: 11px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, #54605a);
   line-height: 1.5;
   margin-top: 6px;
 }
@@ -233,7 +233,7 @@
   flex-direction: column;
   gap: 3px;
   font-size: 12px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, #54605a);
 }
 
 /* ── Data rows ─────────────────────────────────────────────── */
@@ -256,7 +256,7 @@
   padding-top: 8px;
   font-size: 14px;
   font-weight: 600;
-  border-top: 1px solid var(--ais-card-border, #e5e7eb);
+  border-top: 1px solid var(--ais-card-border, #d3dbd7);
   border-bottom: none;
   margin-top: 4px;
   padding-bottom: 4px;
@@ -269,7 +269,7 @@
 }
 .ais-amount--debit  { color: #E24B4A; }
 .ais-amount--credit { color: #1D9E75; }
-.ais-amount--transfer { color: #3b82f6; }
+.ais-amount--transfer { color: #1a8f53; }
 
 /* ── Budget line ───────────────────────────────────────────── */
 
@@ -278,7 +278,7 @@
 .ais-progress {
   height: 6px;
   border-radius: 3px;
-  background: #e5e7eb;
+  background: #d3dbd7;
   margin-top: 6px;
   overflow: hidden;
 }
@@ -302,15 +302,15 @@
   flex-direction: column;
   gap: 4px;
   font-size: 12px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, #54605a);
   font-weight: 500;
 }
 
 .ais-form__input,
 .ais-form__select {
   background: var(--color-background-primary, #fff);
-  color: var(--color-text-primary, #111827);
-  border: 1px solid var(--color-border-secondary, #d1d5db);
+  color: var(--color-text-primary, #14241c);
+  border: 1px solid var(--color-border-secondary, #a9b8b0);
   border-radius: 8px;
   padding: 9px 12px;
   font-size: 13px;
@@ -321,16 +321,16 @@
 
 .ais-form__input:focus,
 .ais-form__select:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  border-color: #1e865c;
+  box-shadow: 0 0 0 3px rgba(30, 134, 92, 0.1);
 }
 
 .ais-form__input::placeholder {
-  color: var(--color-text-tertiary, #9ca3af);
+  color: var(--color-text-tertiary, #4c5953);
 }
 
 .ais-form__submit {
-  background: #6366f1;
+  background: #1e865c;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -347,12 +347,12 @@
 }
 
 .ais-form__submit:hover:not(:disabled) {
-  background: #5558e3;
+  background: #26825d;
   transform: translateY(-1px);
 }
 
 .ais-form__submit:active:not(:disabled) {
-  background: #4749d1;
+  background: #2f7e5e;
   transform: translateY(0);
 }
 
@@ -370,11 +370,11 @@
 .ais-pill {
   display: inline-block;
   background: var(--color-background-secondary, #f9fafb);
-  border: 0.5px solid var(--color-border-secondary, #e5e7eb);
+  border: 0.5px solid var(--color-border-secondary, #d3dbd7);
   border-radius: 20px;
   padding: 6px 12px;
   font-size: 12px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, #54605a);
   cursor: pointer;
   font-family: inherit;
   transition: all 0.15s ease;
@@ -382,15 +382,15 @@
 }
 
 .ais-pill:hover {
-  border-color: #6366f1;
-  color: #6366f1;
-  background: rgba(99, 102, 241, 0.08);
+  border-color: #1e865c;
+  color: #1e865c;
+  background: rgba(30, 134, 92, 0.08);
   transform: translateY(-1px);
 }
 
 .ais-pill:active {
   transform: translateY(0);
-  background: rgba(99, 102, 241, 0.12);
+  background: rgba(30, 134, 92, 0.12);
 }
 
 /* ── Add Menu Cards ───────────────────────────────────────────── */
@@ -409,7 +409,7 @@
   gap: 8px;
   padding: 16px 12px;
   background: var(--color-background-primary, #fff);
-  border: 1px solid var(--color-border-secondary, #e5e7eb);
+  border: 1px solid var(--color-border-secondary, #d3dbd7);
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -417,37 +417,37 @@
 }
 
 .ais-add-card:hover {
-  border-color: #6366f1;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+  border-color: #1e865c;
+  box-shadow: 0 4px 12px rgba(30, 134, 92, 0.15);
   transform: translateY(-2px);
 }
 
 .ais-add-card:active {
   transform: translateY(0);
-  background: rgba(99, 102, 241, 0.05);
+  background: rgba(30, 134, 92, 0.05);
 }
 
 .ais-add-card__icon {
   font-size: 24px;
-  color: #6366f1;
+  color: #1e865c;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(99, 102, 241, 0.1);
+  background: rgba(30, 134, 92, 0.1);
   border-radius: 10px;
 }
 
 .ais-add-card__name {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--color-text-primary, #14241c);
 }
 
 .ais-add-card__desc {
   font-size: 12px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, #54605a);
   line-height: 1.4;
 }
 
@@ -465,12 +465,12 @@
 }
 
 .ais-avatar--user {
-  background: #6366f1;
+  background: #1e865c;
   color: #fff;
 }
 
 .ais-avatar--ai {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: linear-gradient(135deg, #1e865c, #1a8a68);
   color: #fff;
 }
 
@@ -486,7 +486,7 @@
 }
 
 .ais-bubble--user {
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  background: linear-gradient(135deg, #1e865c, #1f8b6c);
   color: #fff;
   border-radius: 16px 16px 4px 16px;
   margin-left: 40px;
@@ -494,8 +494,8 @@
 
 .ais-bubble--ai {
   background: var(--color-background-secondary, #f3f4f6);
-  border: 0.5px solid var(--color-border-tertiary, #e5e7eb);
-  color: var(--color-text-primary, #111827);
+  border: 0.5px solid var(--color-border-tertiary, #d3dbd7);
+  color: var(--color-text-primary, #14241c);
   border-radius: 16px 16px 16px 4px;
   margin-right: 40px;
 }
@@ -516,7 +516,7 @@
 }
 
 .ais-bubble code {
-  background: rgba(0,0,0,0.08);
+  background: rgba(0, 0, 0,0.08);
   padding: 1px 4px;
   border-radius: 3px;
   font-family: monospace;
@@ -524,7 +524,7 @@
 }
 
 .ais-bubble a {
-  color: #6366f1;
+  color: #1e865c;
   text-decoration: none;
 }
 
@@ -540,7 +540,7 @@
   gap: 5px;
   padding: 10px 14px;
   background: var(--color-background-secondary, #f3f4f6);
-  border: 0.5px solid var(--color-border-tertiary, #e5e7eb);
+  border: 0.5px solid var(--color-border-tertiary, #d3dbd7);
   border-radius: 12px;
 }
 
@@ -548,7 +548,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--color-text-secondary, #9ca3af);
+  background: var(--color-text-secondary, #4c5953);
   animation: ais-blink 1.2s infinite;
 }
 .ais-dot:nth-child(2) { animation-delay: 0.2s; }

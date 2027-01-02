@@ -62,7 +62,7 @@ export default function AISearchDrawer({
           position: 'fixed',
           inset: 0,
           zIndex: 1200,
-          background: 'rgba(0,0,0,.45)',
+          background: 'rgba(0, 0, 0,.45)',
           backdropFilter: 'blur(2px)',
         }}
         aria-hidden="true"
@@ -81,7 +81,7 @@ export default function AISearchDrawer({
           zIndex: 1201,
           width: 'min(480px, 100vw)',
           background: 'var(--color-background-primary, #fff)',
-          boxShadow: '-4px 0 24px rgba(0,0,0,.18)',
+          boxShadow: '-4px 0 24px rgba(0, 0, 0,.18)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -104,7 +104,7 @@ export default function AISearchDrawer({
                 width: '28px',
                 height: '28px',
                 borderRadius: '8px',
-                background: 'linear-gradient(135deg,#3b82f6,#6366f1)',
+                background: 'linear-gradient(135deg,#1a8f53,#1e865c)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

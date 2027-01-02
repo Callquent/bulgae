@@ -58,7 +58,7 @@ export default function MonthSummaryCards({
               style={{
                 width: "44px",
                 height: "44px",
-                background: netGlobal >= 0 ? "#dbeafe" : "#fef3c7",
+                background: netGlobal >= 0 ? "#cbf7e0" : "#fef3c7",
               }}
             >
               <i

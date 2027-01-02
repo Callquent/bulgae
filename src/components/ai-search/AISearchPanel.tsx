@@ -596,11 +596,11 @@ export default function AISearchPanel({
       {/* Header */}
       <div className="ais-panel__header">
         <span className="ais-panel__title">
-          <i className="bi bi-stars" aria-hidden="true" style={{ color: '#6366f1' }}></i>
+          <i className="bi bi-stars" aria-hidden="true" style={{ color: '#1e865c' }}></i>
           Assistant budget
         </span>
         {!contextReady && (
-          <span style={{ fontSize: '11px', color: '#9ca3af' }}>Chargement…</span>
+          <span style={{ fontSize: '11px', color: '#4c5953' }}>Chargement…</span>
         )}
       </div>
 
